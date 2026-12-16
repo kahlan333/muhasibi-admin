@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0F2B46">
+  <meta name="robots" content="noindex, nofollow">
+  <title>محاسبي — لوحة إدارة الاشتراكات</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F2B46'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23E8A33D' font-family='sans-serif' font-weight='bold'%3E%D9%85%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- شاشة غياب الإعدادات -->
+  <main id="setup-view" class="auth-wrap" hidden>
+    <section class="auth-card" aria-labelledby="setup-title">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">م</span>
+        <div>
+          <h1 id="setup-title">لوحة إدارة محاسبي</h1>
+          <p>إدارة اشتراكات العملاء</p>
+        </div>
+      </div>
+      <div class="notice notice-warn" role="alert">
+        <strong>اللوحة غير مضبوطة بعد.</strong>
+        <span id="setup-missing"></span>
+      </div>
+      <ol class="setup-steps">
+        <li>انسخ ملف <code dir="ltr">config.example.js</code> إلى <code dir="ltr">config.js</code> في نفس المجلد.</li>
+        <li>ضع فيه رابط مشروع Supabase (<code dir="ltr">supabaseUrl</code>) والمفتاح العام (<code dir="ltr">supabaseAnonKey</code>).</li>
+        <li>المفتاح العام فقط — لا تضع مفتاح <code dir="ltr">service_role</code> في المتصفح أبداً.</li>
+        <li>أعد تحميل هذه الصفحة.</li>
+      </ol>
+      <p class="muted small">لا تُعرض أي أرقام أو بيانات قبل اكتمال الضبط والاتصال الفعلي بالخادم.</p>
+    </section>
+  </main>
+
+  <!-- شاشة الدخول -->
+  <main id="login-view" class="auth-wrap" hidden>
+    <section class="auth-card" aria-labelledby="login-title">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">م</span>
+        <div>
+          <h1 id="login-title">لوحة إدارة محاسبي</h1>
+          <p>دخول المسؤول فقط — لا يوجد تسجيل عام</p>
+        </div>
+      </div>
+      <form id="login-form" novalidate>
+        <label class="field">
+          <span>البريد الإلكتروني</span>
+          <input id="login-email" type="email" dir="ltr" autocomplete="username" required
+                 placeholder="admin@example.com">
+        </label>
+        <label class="field">
+          <span>كلمة المرور</span>
+          <input id="login-password" type="password" dir="ltr" autocomplete="current-password" required>
+        </label>
+        <div id="login-error" class="notice notice-error" role="alert" hidden></div>
+        <button id="login-submit" type="submit" class="btn btn-primary btn-block">تسجيل الدخول</button>
+      </form>
+      <form id="set-password-form" novalidate hidden>
+        <p class="muted small">وصلت من رابط الدعوة. عيّن كلمة مرور لوحة التحكم الآن:</p>
+        <label class="field">
+          <span>كلمة المرور الجديدة (8 أحرف على الأقل)</span>
+          <input id="new-password" type="password" dir="ltr" autocomplete="new-password" required>
+        </label>
+        <div id="set-password-msg" class="notice" role="alert" hidden></div>
+        <button id="set-password-submit" type="submit" class="btn btn-primary btn-block">حفظ كلمة المرور والدخول</button>
+      </form>
+      <hr>
+      <form id="otp-form" novalidate>
+        <p class="muted small">أول مرة أو نسيت كلمة المرور؟ ادخل برمز يصلك بالبريد:</p>
+        <button id="otp-send" type="button" class="btn btn-soft btn-block">أرسل رمز الدخول إلى بريدي</button>
+        <label class="field">
+          <span>رمز الدخول من البريد</span>
+          <input id="otp-code" type="text" dir="ltr" inputmode="numeric" autocomplete="one-time-code"
+                 placeholder="123456">
+        </label>
+        <div id="otp-msg" class="notice" role="alert" hidden></div>
+        <button id="otp-submit" type="submit" class="btn btn-primary btn-block">دخول بالرمز</button>
+      </form>
+      <p class="muted small">يتحقق الخادم من صلاحية المسؤول بعد الدخول؛ الحساب غير المسؤول يُرفض ويُسجَّل خروجه فوراً.</p>
+    </section>
+  </main>
+
+  <!-- التطبيق -->
+  <div id="app-view" hidden>
+    <header class="topbar">
+      <div class="brand brand-light">
+        <span class="brand-mark" aria-hidden="true">م</span>
+        <div>
+          <strong>لوحة إدارة محاسبي</strong>
+          <span id="admin-email" class="topbar-sub" dir="ltr"></span>
+        </div>
+      </div>
+      <button id="logout-btn" type="button" class="btn btn-ghost-light">تسجيل الخروج</button>
+    </header>
+
+    <nav class="tabs" aria-label="أقسام اللوحة">
+      <button type="button" class="tab is-active" data-section="dashboard">الرئيسية</button>
+      <button type="button" class="tab" data-section="customers">العملاء</button>
+      <button type="button" class="tab" data-section="events">سجل الإدارة</button>
+      <button type="button" class="tab" data-section="settings">الإعدادات</button>
+    </nav>
+
+    <main class="content">
+      <!-- الرئيسية -->
+      <section id="section-dashboard" class="section" aria-labelledby="dashboard-title">
+        <div class="section-head">
+          <h2 id="dashboard-title">نظرة عامة</h2>
+          <button type="button" class="btn btn-soft" data-refresh="dashboard">تحديث</button>
+        </div>
+        <div id="dashboard-body"></div>
+      </section>
+
+      <!-- العملاء -->
+      <section id="section-customers" class="section" aria-labelledby="customers-title" hidden>
+        <div class="section-head">
+          <h2 id="customers-title">العملاء</h2>
+          <button type="button" class="btn btn-soft" data-refresh="customers">تحديث</button>
+        </div>
+        <form id="customer-search-form" class="search-bar">
+          <label class="field grow">
+            <span class="sr-only">بحث بالاسم أو الهاتف أو المعرف</span>
+            <input id="customer-query" type="search" placeholder="ابحث بالاسم أو الهاتف أو معرف العميل…">
+          </label>
+          <label class="field">
+            <span class="sr-only">حالة الاشتراك</span>
+            <select id="customer-status">
+              <option value="">كل الحالات</option>
+              <option value="active">نشط</option>
+              <option value="trial">تجريبي</option>
+              <option value="expired">منتهٍ</option>
+              <option value="suspended">موقوف</option>
+              <option value="cancelled">ملغي</option>
+              <option value="none">بلا اشتراك</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn-primary">بحث</button>
+        </form>
+        <div id="customers-body"></div>
+        <div id="customers-pager" class="pager" hidden>
+          <button type="button" id="customers-prev" class="btn btn-soft">السابق</button>
+          <span id="customers-page-info" class="muted small"></span>
+          <button type="button" id="customers-next" class="btn btn-soft">التالي</button>
+        </div>
+      </section>
+
+      <!-- صفحة عميل -->
+      <section id="section-customer" class="section" aria-labelledby="customer-title" hidden>
+        <div class="section-head">
+          <h2 id="customer-title">بيانات العميل</h2>
+          <button type="button" id="customer-back" class="btn btn-soft">رجوع للعملاء</button>
+        </div>
+        <div id="customer-body"></div>
+      </section>
+
+      <!-- سجل الإدارة -->
+      <section id="section-events" class="section" aria-labelledby="events-title" hidden>
+        <div class="section-head">
+          <h2 id="events-title">سجل الإدارة</h2>
+          <button type="button" class="btn btn-soft" data-refresh="events">تحديث</button>
+        </div>
+        <div id="events-body"></div>
+        <div id="events-pager" class="pager" hidden>
+          <button type="button" id="events-prev" class="btn btn-soft">السابق</button>
+          <span id="events-page-info" class="muted small"></span>
+          <button type="button" id="events-next" class="btn btn-soft">التالي</button>
+        </div>
+      </section>
+
+      <!-- الإعدادات -->
+      <section id="section-settings" class="section" aria-labelledby="settings-title" hidden>
+        <div class="section-head">
+          <h2 id="settings-title">إعدادات النظام</h2>
+          <button type="button" class="btn btn-soft" data-refresh="settings">تحديث</button>
+        </div>
+        <div id="settings-body"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- نافذة تأكيد -->
+  <div id="confirm-overlay" class="overlay" hidden>
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+      <h3 id="confirm-title">تأكيد التنفيذ</h3>
+      <div id="confirm-body" class="confirm-body"></div>
+      <div id="confirm-error" class="notice notice-error" role="alert" hidden></div>
+      <div class="dialog-actions">
+        <button type="button" id="confirm-cancel" class="btn btn-soft">إلغاء</button>
+        <button type="button" id="confirm-ok" class="btn btn-primary">تنفيذ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
